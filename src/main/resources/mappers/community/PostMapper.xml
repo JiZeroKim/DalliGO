@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.human.dalligo.dao.community.PostDAO">
+	<resultMap id="PostResult" type="com.human.dalligo.vo.community.PostVO">
+	<!-- 수동으로 매핑 처리 -->
+	<id property="id" column="id"/>
+	<result property="category" column="category"/>
+	<result property="title" column="title"/>
+	<result property="userFk" column="user_fk"/>
+	<result property="content" column="content"/>
+	<result property="inDate" column="in_date"/>
+	</resultMap>
+
+
+	<insert id="insert" parameterType="com.human.dalligo.vo.community.PostVO"
+			useGeneratedKeys="true" keyProperty="id">
+		INSERT INTO post (category, user_fk, title, content) VALUES(#{category}, #{userFk}, #{title}, #{content})
+	</insert>
+	
+	<select id="selectOneByPostId" parameterType="int" resultMap="PostResult">
+		SELECT * FROM post WHERE id = #{postId}
+	</select>
+	
+	<insert id="insertFiles" parameterType="com.human.dalligo.vo.community.FileVO">
+		INSERT INTO post_files VALUES (default, #{postId}, #{originalName}, #{savedName})
+	</insert>
+</mapper>

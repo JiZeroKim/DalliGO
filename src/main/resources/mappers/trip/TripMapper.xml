@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.human.dalligo.dao.trip.TripDAO">
+
+    <!-- Trip 등록 -->
+    <insert id="insertTrip" parameterType="com.human.dalligo.vo.trip.TripVO"
+            useGeneratedKeys="true" keyProperty="tripId">
+        INSERT INTO trips (
+            event_id, user_id, start_city, end_city,
+            distance, cost, current_people,
+            trip_date, trip_time, status, created_at
+        ) VALUES (
+            #{eventId}, #{userId}, #{startCity}, #{endCity},
+            #{distance}, #{cost}, #{currentPeople},
+            #{tripDate}, #{tripTime}, #{status}, NOW()
+        )
+    </insert>
+
+    <!-- Trip 수정 -->
+    <update id="updateTrip" parameterType="com.human.dalligo.vo.trip.TripVO">
+        UPDATE trips
+        SET 
+            distance = #{distance},
+            cost = #{cost},
+            current_people = #{currentPeople},
+            status = #{status}
+        WHERE trip_id = #{tripId}
+    </update>
+    
+    <!-- 6) trips.status 업데이트 -->
+    <update id="updateTripStatus" parameterType="map">
+        UPDATE trips
+        SET status = #{status}
+        WHERE event_id = #{eventId}
+    </update>
+
+    <!-- Trip 단건 조회 -->
+    <select id="selectTrip" parameterType="int"
+            resultType="com.human.dalligo.vo.trip.TripVO">
+        SELECT *
+        FROM trips
+        WHERE trip_id = #{tripId}
+    </select>
+
+    <!-- 특정 이벤트의 전체 Trip 목록 -->
+    <select id="selectTripsByEvent" parameterType="int"
+            resultType="com.human.dalligo.vo.trip.TripVO">
+        SELECT *
+        FROM trips
+        WHERE event_id = #{eventId}
+    </select>
+
+    <!-- City 전체 목록 -->
+    <select id="selectAllCities" resultType="com.human.dalligo.vo.trip.CityVO">
+        SELECT *
+        FROM cities
+        ORDER BY city_name
+    </select>
+
+    <!-- City 단건 -->
+    <select id="selectCity" parameterType="string"
+            resultType="com.human.dalligo.vo.trip.CityVO">
+        SELECT
+        	city_name AS cityName,
+        	city_place AS cityPlace,
+        	city_addr AS cityAddr
+        FROM cities
+        WHERE #{cityName} LIKE CONCAT('%', city_name, '%')
+    </select>
+
+	<!-- 신청 리스트 + 이벤트 정보 -->
+	<select id="selectAllApplicationsWithEvent"
+		resultType="com.human.dalligo.vo.trip.ApplyListVO">
+		SELECT
+			t.start_city as startCity,
+			t.end_city as endCity,
+			t.trip_date as date,
+			t.current_people as applyCount,
+			e.title as title,
+			t.status as status
+		FROM trips t
+		JOIN event e ON e.id = t.event_id;
+	</select>
+
+
+	<!-- userId + eventId 기준 Trip 조회 -->
+    <select id="selectTripByUserAndEvent" 
+            resultType="com.human.dalligo.vo.trip.TripVO">
+        SELECT *
+        FROM trips
+        WHERE user_id = #{userId}
+        AND event_id = #{eventId}
+        LIMIT 1
+    </select>
+
+	<!-- userId + eventId 기준 LshApply 조회 -->
+    <select id="selectByUserAndEvent"
+            resultType="com.human.dalligo.vo.trip.ApplyVO">
+        SELECT *
+        FROM trip_applications
+        WHERE user_id = #{userId}
+        AND event_id = #{eventId}
+        LIMIT 1
+    </select>
+
+	<!-- trip_applications INSERT -->
+    <insert id="insertApplication" parameterType="com.human.dalligo.vo.trip.ApplyVO">
+        INSERT INTO trip_applications
+        (user_id, event_id, apply_date, status)
+        VALUES
+        (#{userId}, #{eventId}, NOW(), #{status})
+    </insert>
+
+	<!-- ★ 특정 이벤트의 현재 신청자 수 조회 -->
+    <select id="countApplicationsByEvent" parameterType="int" resultType="int">
+        SELECT COUNT(*)
+        FROM trip_applications
+        WHERE event_id = #{eventId}
+    </select>
+
+	<!-- 3) 중복 신청 여부 (userId + eventId) -->
+    <select id="existsApplication" parameterType="map" resultType="int">
+        SELECT COUNT(*) 
+        FROM trip_applications
+        WHERE user_id = #{userId}
+          AND event_id = #{eventId}
+    </select>
+
+	<!-- 4) eventId로 trips 레코드 조회 (trip_date 는 DATE -> LocalDate로 매핑) -->
+    <select id="getTripByEvent" resultType="com.human.dalligo.vo.trip.TripVO">
+        SELECT trip_id, event_id, user_id, start_city, end_city,
+               distance, cost, current_people as currentPeople,
+               trip_date, trip_time, status, created_at
+        FROM trips
+        WHERE event_id = #{eventId}
+        LIMIT 1
+    </select>
+
+	<!-- 신청한 것 취소할 때 -->
+	<delete id="deleteTripApplication">
+		DELETE FROM trip_applications
+		WHERE event_id = #{eventId} AND user_id = #{userId}
+	</delete>
+
+	<!-- 신청 상태만 '신청'→'취소' 같은 식으로 변경 -->
+	<update id="updateApplicationStatus">
+		UPDATE trip_applications
+		SET status = #{status}
+		WHERE user_id = #{userId}
+		AND event_id = #{eventId}
+	</update>
+
+	<!-- trip_applications 테이블에 튶플 생성시 trips테이블의 current_people를 업데이트함 -->
+	<update id="updateCurrentPeople">
+		UPDATE trips
+		SET current_people = #{count}
+		WHERE event_id = #{eventId}
+	</update>
+	
+	
+
+</mapper>
